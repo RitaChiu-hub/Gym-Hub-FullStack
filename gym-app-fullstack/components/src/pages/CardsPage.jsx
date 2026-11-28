@@ -506,6 +506,8 @@ function CardsPage({ setCurrentPage }) {
   const { user } = useAuth();
   const { classes } = useClasses();
   const isTrainer = user?.role==="trainer";
+  const isAdmin   = user?.role==="admin";
+  const isMember  = user?.role==="member";
 
   const [view, setView]               = useState("all");
   const [calView, setCalView]         = useState(false);
@@ -537,7 +539,7 @@ function CardsPage({ setCurrentPage }) {
       <div className="cards-header">
         <div>
           <h2 className="page-heading">Our Classes</h2>
-          <p className="page-subheading">{isTrainer?"Classes this week — switch to Calendar for full schedule.":"Classes this week. All levels welcome."}</p>
+                   <p className="page-subheading">{isTrainer?"Classes this week — switch to Calendar for full schedule.":isAdmin?"All classes this week (read-only overview).":"Classes this week. All levels welcome."}</p>
         </div>
         <div style={{display:"flex",gap:"0.75rem",alignItems:"center"}}>
           {isTrainer && (
@@ -554,7 +556,7 @@ function CardsPage({ setCurrentPage }) {
         <MonthCalendar filterFn={c=>c.trainer_id===user.id} emptyMsg="You have no classes scheduled this day." />
       )}
 
-      {!isTrainer && (
+      { isMember && (
         <div className="view-tabs-row">
           <div className="view-tabs">
             <button className={`view-tab ${view==="all"?"view-tab--active":""}`} onClick={()=>{setView("all");setCalView(false);}}>All Classes</button>
@@ -599,8 +601,8 @@ function CardsPage({ setCurrentPage }) {
             <ul className="cards-list">
               {visible.map(gymClass=>(
                 <li key={gymClass.id}>
-                  {isTrainer
-                    ? <TrainerCard gymClass={gymClass} isOwner={gymClass.trainer_id===user.id} setCurrentPage={setCurrentPage} onEdit={setEditTarget} onDelete={setDeleteTarget} onViewMembers={setMembersTarget} />
+                   {isTrainer || isAdmin
+                    ? <TrainerCard gymClass={gymClass} isOwner={isTrainer && gymClass.trainer_id===user.id} setCurrentPage={setCurrentPage} onEdit={setEditTarget} onDelete={setDeleteTarget} onViewMembers={setMembersTarget} />
                     : <MemberCard  gymClass={gymClass} setCurrentPage={setCurrentPage} />}
                 </li>
               ))}

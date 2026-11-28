@@ -1,4 +1,4 @@
-const { getEnrollmentStatus } = require("./enrollment");
+const { getEnrollmentStatus } = require("../utils/enrollment");
 
 describe("getEnrollmentStatus", () => {
   test("returns 'enrolled' when there are open spots", () => {

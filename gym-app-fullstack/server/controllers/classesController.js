@@ -118,8 +118,13 @@ async function deleteClass(req, res) {
 async function enrollClass(req, res) {
   const classId = req.params.id;
   const userId  = req.user.id;
-  const client  = await pool.connect();          // Dedicated connection: a transaction must stay on one client
 
+  // Only members can join classes; trainers and admins manage them instead
+  if (req.user.role !== "member") {
+    return res.status(403).json({ error: "Only members can join classes" });
+  }
+
+  const client  = await pool.connect();          // Dedicated connection: a transaction must stay on one client
   try {
     await client.query("BEGIN");                 // Start transaction
 
