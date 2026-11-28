@@ -1,8 +1,62 @@
 process.env.JWT_SECRET = "test-secret";
+
+jest.mock("../db", () => ({
+  query:   jest.fn(),
+  connect: jest.fn(),
+}));
+
 const request = require("supertest");
 const app     = require("../app");
+const pool = require("../db");
 
-describe("Authentication", () => {
+describe("Register", () => {
+  test("rejects registration with a missing field", async () => {
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "Alex", email: "Alex@demo.com" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("All fields are required");
+  });
+
+  test("rejects an email that is already registered", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 5 }] });
+
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "Alex", email: "Alex@demo.com", password: "password123" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("This email is already registered");
+  });
+
+  test("creates a new account", async () => {         
+    // 1st query: no one has this email yet
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    // 2nd query: the INSERT returns the new user
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 1, username: "Alex", email: "Alex@demo.com", role: "member" }] });
+
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "Alex", email: "Alex@demo.com", password: "password123" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.message).toBe("Account created successfully");
+
+    // Check what the controller sent to the database, not what the fake returned
+    expect(pool.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("INSERT INTO users"),
+      ["Alex", "Alex@demo.com", expect.any(String), "member"]
+    );
+    
+  });
+});
+
+
+
+
+describe("Protected routes", () => {
   test("rejects a request with no token", async () => {
     const res = await request(app).get("/api/classes");
 
