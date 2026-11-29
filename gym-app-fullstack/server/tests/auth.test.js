@@ -13,6 +13,12 @@ const bcrypt = require("bcryptjs");
 // Cost 4 instead of 10 keeps the tests fast.
 const PASSWORD_HASH = bcrypt.hashSync("password123", 4);
 
+
+beforeEach(() => {
+  // Give every test a fresh fake: no leftover scripts, no call history
+  jest.resetAllMocks();
+});
+
 describe("Register", () => {
   test("rejects registration with a missing field", async () => {
     const res = await request(app)
