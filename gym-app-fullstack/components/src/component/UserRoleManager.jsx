@@ -53,7 +53,8 @@ function UserRoleManager({ token, currentUserId }) {
   };
 
   return (
-    <section className="profile-section">
+    // Rendered inside the Admin Dashboard card, so no card of its own
+    <div style={{ marginTop:"1rem" }}>
       <h3 className="profile-section-title">Manage User Roles</h3>
 
       {notice && <p className="login-success" role="status">{notice}</p>}
@@ -65,7 +66,7 @@ function UserRoleManager({ token, currentUserId }) {
         <ul style={{ display:"flex", flexDirection:"column", gap:"0.5rem", listStyle:"none", padding:0 }}>
           {users.map(u => (
             <li key={u.id} className="history-item"
-                style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:"0.5rem" }}>
+                style={{ display:"flex", flexDirection:"row", justifyContent:"space-between", alignItems:"center", gap:"0.75rem" }}>
               <div style={{ display:"flex", flexDirection:"column", gap:"0.2rem" }}>
                 <span className="history-item-title">{u.username}</span>
                 <span className="history-item-schedule">{u.email}</span>
@@ -88,7 +89,7 @@ function UserRoleManager({ token, currentUserId }) {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 

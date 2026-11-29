@@ -15,23 +15,30 @@ function timeAgo(iso) {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-function NotificationBell() {
-  const { token } = useAuth();
+// "Hi, do you offer personal training..." → first 60 characters
+function preview(text, max = 60) {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+function NotificationBell({ onOpenDashboard }) {
+  const { token, user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [items, setItems] = useState([]);
   const [open, setOpen]   = useState(false);
   const [fresh, setFresh] = useState([]);   // ids that were unread when the list was opened
   const boxRef = useRef(null);
 
-  // Load notifications now, then every 30 seconds while logged in
+  // Load now, then every 30 seconds while logged in.
+  // Admins see unread contact messages; everyone else sees their own notifications.
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
+    const url = isAdmin ? `${API}/messages` : `${API}/notifications`;
 
     const load = async () => {
       try {
-        const res = await fetch(`${API}/notifications`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) return;
         const data = await res.json();
         if (!cancelled && Array.isArray(data)) setItems(data);
@@ -43,7 +50,7 @@ function NotificationBell() {
     load();
     const timer = setInterval(load, POLL_MS);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [token]);
+  }, [token, isAdmin]);
 
   // Close the list when clicking anywhere else on the page
   useEffect(() => {
@@ -55,17 +62,20 @@ function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  const unread = items.filter((n) => !n.seen).length;
+  const unreadMessages = isAdmin ? items.filter((m) => !m.is_read) : [];
+  const unread = isAdmin ? unreadMessages.length : items.filter((n) => !n.seen).length;
 
   const toggle = async () => {
     const opening = !open;
     setOpen(opening);
-    if (!opening || unread === 0) return;
+
+    // Admins only preview messages here; they are marked as read in the dashboard
+    if (isAdmin || !opening || unread === 0) return;
 
     // Remember which ones were new so they stay highlighted while the list is open
     setFresh(items.filter((n) => !n.seen).map((n) => n.id));
 
-    // Opening the list counts as reading it
+    // For members, opening the list counts as reading it
     try {
       const res = await fetch(`${API}/notifications/read`, {
         method: "PUT",
@@ -75,6 +85,11 @@ function NotificationBell() {
     } catch (err) {
       console.error("mark read error:", err);
     }
+  };
+
+  const goToDashboard = () => {
+    setOpen(false);
+    onOpenDashboard?.();
   };
 
   return (
@@ -91,7 +106,27 @@ function NotificationBell() {
       {open && (
         <div className="notif-panel" role="dialog" aria-label="Notifications">
           <p className="notif-title">Notifications</p>
-          {items.length === 0 ? (
+
+          {isAdmin ? (
+            <>
+              {unreadMessages.length === 0 ? (
+                <p className="notif-empty">No new messages.</p>
+              ) : (
+                <ul className="notif-list">
+                  {unreadMessages.slice(0, 5).map((m) => (
+                    <li key={m.id} className="notif-item notif-item--new">
+                      <p className="notif-headline">✉️ New message from <strong>{m.name}</strong></p>
+                      <p className="notif-detail">“{preview(m.message)}”</p>
+                      <p className="notif-meta">{timeAgo(m.created_at)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button className="notif-footer" onClick={goToDashboard}>
+                Open Manage Dashboard →
+              </button>
+            </>
+          ) : items.length === 0 ? (
             <p className="notif-empty">No notifications yet.</p>
           ) : (
             <ul className="notif-list">

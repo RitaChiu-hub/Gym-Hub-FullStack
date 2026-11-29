@@ -16,8 +16,8 @@ function Header({ currentPage, setCurrentPage }) {
 
       {user && (
         <div className="header-user">
-          {/* Only members can be promoted from a waitlist */}
-          {user.role === "member" && <NotificationBell />}
+          {/* Every role has a bell; what it shows depends on the role */}
+          <NotificationBell onOpenDashboard={() => setCurrentPage("profile")} />
           <span className={`user-badge user-badge--${user.role}`}>
             {user.role === "trainer" ? "Trainer" : user.role === "admin" ? "Admin" : "Member"}
           </span>

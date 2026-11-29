@@ -748,3 +748,12 @@ main { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: 2.5rem 1
 .notif-headline     { margin: 0; font-size: 0.95rem; }
 .notif-detail       { margin: 0.15rem 0 0; font-size: 0.85rem; color: #374151; }
 .notif-meta         { margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--color-text-muted); }
+.notif-footer       { display: block; width: 100%; margin-top: 0.5rem; padding: 0.55rem; border: none; border-top: 1px solid #eef0f4; background: none; font: inherit; font-weight: 700; font-size: 0.9rem; color: var(--color-primary); cursor: pointer; border-radius: 0 0 8px 8px; }
+.notif-footer:hover { background-color: #f5f7fa; }
+
+/* ── Admin message actions ── */
+.msg-reply-btn       { text-decoration: none; display: inline-flex; align-items: center; }
+.msg-status-btn         { border: 1px solid transparent; border-radius: 999px; padding: 0.3rem 0.8rem; font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.msg-status-btn--unread { background-color: var(--color-primary-light); color: var(--color-primary); border-color: var(--color-primary); }
+.msg-status-btn--read   { background-color: #dcfce7; color: #15803d; border-color: #86efac; }
+.msg-status-btn:hover   { filter: brightness(0.95); }

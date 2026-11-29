@@ -137,8 +137,8 @@ function TrainerClasses() {
 }
 
 /* ── Admin Dashboard Card (embedded in Profile) ── */
-function AdminDashboardCard({ token }) {
-  const [open,     setOpen]     = useState(false);
+function AdminDashboardCard({ token, currentUserId }) {
+  const [panel,    setPanel]    = useState(null);   // "messages" | "roles" | null
   const [messages, setMessages] = useState([]);
   const [filter,   setFilter]   = useState("all");
   const [loading,  setLoading]  = useState(false);
@@ -161,9 +161,10 @@ function AdminDashboardCard({ token }) {
     }
   };
 
-  const handleToggle = () => {
-    if (!open) fetchMessages();
-    setOpen(o => !o);
+  // Show one panel at a time; clicking the open one closes it
+  const togglePanel = (name) => {
+    if (name === "messages" && panel !== "messages") fetchMessages();
+    setPanel(p => (p === name ? null : name));
   };
 
   const handleToggleRead = async (id) => {
@@ -174,12 +175,17 @@ function AdminDashboardCard({ token }) {
     } catch (err) { console.error(err); }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this message?")) return;
-    try {
-      await fetch(`${API}/messages/${id}`, { method:"DELETE", headers: authHeaders });
-      setMessages(prev => prev.filter(m => m.id !== id));
-    } catch (err) { console.error(err); }
+  // Opens the admin's email app with the reply already addressed and quoted
+  const replyLink = (m) => {
+    const sent = new Date(m.created_at).toLocaleString("en-US");
+    const subject = "Re: Your message to IronPeak Gym";
+    const body = `Hi ${m.name},\n\n\n\n---\nOn ${sent}, you wrote:\n${m.message}`;
+    return `mailto:${m.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  // Replying means the message has been read
+  const handleReply = (m) => {
+    if (!m.is_read) handleToggleRead(m.id);
   };
 
   const visible = messages.filter(m => {
@@ -205,13 +211,18 @@ function AdminDashboardCard({ token }) {
             )}
           </div>
         </div>
-        <button className="btn-button" onClick={handleToggle}>
-          {open ? "Close Dashboard" : "Manage Dashboard"}
-        </button>
+        <div style={{ display:"flex", gap:"0.5rem", flexWrap:"wrap" }}>
+          <button className="btn-button" onClick={() => togglePanel("messages")}>
+            {panel === "messages" ? "Hide Messages" : "Contact Messages"}
+          </button>
+          <button className="btn-button" onClick={() => togglePanel("roles")}>
+            {panel === "roles" ? "Hide User Roles" : "Manage User Roles"}
+          </button>
+        </div>
       </div>
 
       {/* Expandable Messages */}
-      {open && (
+      {panel === "messages" && (
         <div style={{ marginTop:"1rem" }}>
           <div className="profile-section-header">
             <h3 className="profile-section-title">Contact Messages</h3>
@@ -237,17 +248,11 @@ function AdminDashboardCard({ token }) {
               {visible.map(m => (
                 <li key={m.id} className="history-item" style={{
                   borderLeft: m.is_read ? "3px solid var(--color-border)" : "3px solid var(--color-primary)",
-                  opacity: m.is_read ? 0.75 : 1,
                 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:"0.5rem" }}>
                     <div style={{ display:"flex", flexDirection:"column", gap:"0.2rem", flex:1 }}>
                       <div style={{ display:"flex", alignItems:"center", gap:"0.5rem" }}>
                         <span className="history-item-title">{m.name}</span>
-                        {!m.is_read && (
-                          <span style={{ fontSize:"0.72rem", fontWeight:700, background:"var(--color-primary-light)", color:"var(--color-primary)", borderRadius:"999px", padding:"0.1rem 0.5rem" }}>
-                            New
-                          </span>
-                        )}
                       </div>
                       <span className="history-item-schedule">{m.email}</span>
                       <p style={{ color:"var(--color-text)", fontSize:"0.92rem", marginTop:"0.4rem", lineHeight:1.6 }}>
@@ -261,12 +266,16 @@ function AdminDashboardCard({ token }) {
                       </span>
                     </div>
                     <div style={{ display:"flex", gap:"0.4rem", flexShrink:0 }}>
-                      <button className="info-save-btn" onClick={() => handleToggleRead(m.id)}
-                        title={m.is_read ? "Mark as unread" : "Mark as read"}>
-                        {m.is_read ? "Unread" : "✓ Read"}
-                      </button>
-                      <button className="remove-btn" onClick={() => handleDelete(m.id)} title="Delete">
-                        Delete
+                      <a className="info-save-btn msg-reply-btn" href={replyLink(m)} onClick={() => handleReply(m)}>
+                        Reply
+                      </a>
+                      {/* Shows the current status; clicking switches it */}
+                      <button
+                        className={`msg-status-btn ${m.is_read ? "msg-status-btn--read" : "msg-status-btn--unread"}`}
+                        onClick={() => handleToggleRead(m.id)}
+                        title={m.is_read ? "Click to mark as unread" : "Click to mark as read"}
+                      >
+                        {m.is_read ? "Read" : "Unread"}
                       </button>
                     </div>
                   </div>
@@ -276,6 +285,7 @@ function AdminDashboardCard({ token }) {
           )}
         </div>
       )}
+      {panel === "roles" && <UserRoleManager token={token} currentUserId={currentUserId} />}
     </section>
   );
 }
@@ -374,9 +384,8 @@ function ProfilePage() {
         )}
       </section>
 
-      {/* ✅ 新增：Admin Dashboard 卡片（只有 admin 看得到）*/}
-      {user.role === "admin" && <AdminDashboardCard token={token} />}
-      {user.role === "admin" && <UserRoleManager token={token} currentUserId={user.id} />}
+      {/* add Admin Dashboard card */}
+      {user.role === "admin" && <AdminDashboardCard token={token} currentUserId={user.id} />}
 
       {/* Class History */}
       {user.role === "member"  && <ClassHistory />}
