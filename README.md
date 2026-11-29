@@ -28,7 +28,7 @@ This application provides a centralized platform for gym members and trainers to
 # 4. Trainer Creating Classes
 - Trainers see a + Create Class button on the Classes page
 - When creating a class, trainers can set the name, date, time, level, capacity, and description
-- Classes can be set to repeat on selected weekdays for up to 4 weeks automatically
+- Classes can be set to repeat on selected weekdays for up to 12 weeks automatically
 - After creation, the new class appears immediately in the class list
 
 # 5. Members Joining Classes
@@ -121,17 +121,21 @@ npm run dev
 On startup the backend prints ` Connected to PostgreSQL` if the database settings are correct.
 
 # Testing
+Run from `gym-app-fullstack/`:
 ```bash
 npm test
 ```
-Backend tests use Jest.
+27 backend API tests (Jest + Supertest) with a mocked database, covering:
+- **Auth**: registration, login, token checks; new accounts are always members, and the password hash is never returned
+- **Classes**: only trainers can create classes, input validation, and trainers can only edit or delete their own classes
+- **Enrollment**: only members can join, duplicate and full-class handling, waitlist promotion, and every transaction releases its connection
 
 # Tech Stack
 - Frontend : React (Vite)
 - Backend : Node.js, Express
 - Database : PostgreSQL
 - Auth : JWT (JSON Web Token), bcrypt password hashing
-- Testing : Jest
+- Testing : Jest, Supertest
 
 # Project Structure
 
@@ -186,9 +190,12 @@ Backend tests use Jest.
 │   │   ├── classes.js
 │   │   ├── messages.js
 │   │   └── users.js
-│   ├── utils
-│   │   ├── enrollment.js
+│   ├── tests
+│   │   ├── auth.test.js
+│   │   ├── classes.test.js
 │   │   └── enrollment.test.js
+│   ├── utils
+│   │   └── enrollment.js
 │   ├── app.js                     # Express app setup (imported by tests)
 │   └── server.js                  # Starts the server
 ├── .env                           # Local settings (not committed)
