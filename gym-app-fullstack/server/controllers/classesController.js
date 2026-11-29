@@ -171,12 +171,9 @@ async function enrollClass(req, res) {
   }
 }
 
-/* ── Promote the first waitlisted member to enrolled ──
-   Must be called inside a transaction that holds the class-row lock.
-   Shared by leaveClass and removeMember. */
 async function promoteFromWaitlist(client, classId) {
   const next = await client.query(
-    `SELECT id FROM enrollments
+    `SELECT id, user_id FROM enrollments
      WHERE class_id=$1 AND status='waitlist'
      ORDER BY joined_at ASC, id ASC LIMIT 1`,
     [classId]
@@ -185,6 +182,11 @@ async function promoteFromWaitlist(client, classId) {
     await client.query(
       "UPDATE enrollments SET status='enrolled' WHERE id=$1",
       [next.rows[0].id]
+    );
+    // Record the promotion for the trainer's Promotion Log and the member's notification
+    await client.query(
+      "INSERT INTO promotions (class_id, user_id) VALUES ($1, $2)",
+      [classId, next.rows[0].user_id]
     );
   }
 }

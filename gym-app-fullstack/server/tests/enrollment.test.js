@@ -175,9 +175,10 @@ describe("Leave class", () => {
       .mockResolvedValueOnce({ rows: [{ id: 15 }] })            // 2. SELECT id FROM classes ... FOR UPDATE (lock)
       .mockResolvedValueOnce({ rows: [{ status: "enrolled" }] })// 3. SELECT * FROM enrollments → Alex was enrolled
       .mockResolvedValueOnce({})                                // 4. DELETE Alex's enrollment
-      .mockResolvedValueOnce({ rows: [{ id: 42 }] })            // 5. SELECT first waitlisted → enrollment 42
+      .mockResolvedValueOnce({ rows: [{ id: 42, user_id: 2 }] })// 5. SELECT first waitlisted → Bella (user 2), enrollment 42
       .mockResolvedValueOnce({})                                // 6. UPDATE enrollment 42 to enrolled
-      .mockResolvedValueOnce({});                               // 7. COMMIT
+      .mockResolvedValueOnce({})                                // 7. INSERT INTO promotions
+      .mockResolvedValueOnce({});                               // 8. COMMIT                            
 
     const res = await request(app)
       .delete("/api/classes/15/enroll")
@@ -198,8 +199,14 @@ describe("Leave class", () => {
       expect.stringContaining("SET status='enrolled'"),
       [42]
     );
-    // Delete and promotion are saved together, and the connection is returned
-    expect(client.query).toHaveBeenNthCalledWith(7, "COMMIT");
+    // The promotion is recorded for Bella in class 15       
+    expect(client.query).toHaveBeenNthCalledWith(
+      7,
+      expect.stringContaining("INSERT INTO promotions"),
+      ["15", 2]
+    );
+       // Delete and promotion are saved together, and the connection is returned
+    expect(client.query).toHaveBeenNthCalledWith(8, "COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
   });
 });
