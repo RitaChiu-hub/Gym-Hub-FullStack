@@ -36,6 +36,21 @@ describe("Create class", () => {
     expect(res.body.error).toBe("Trainer access required");
   });
 
+  test("rejects a class with a missing field", async () => {
+    const res = await request(app)
+      .post("/api/classes")
+      .set("Authorization", `Bearer ${coachToken}`)
+      .send({
+        title: "Morning HIIT",
+        start_time: "09:00",
+        end_time: "10:00",
+        capacity: 10,
+      });   // no date
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("title, date, start_time, end_time and capacity are required");
+  });
+
   test("rejects an end time before the start time", async () => {
     const res = await request(app)
       .post("/api/classes")
@@ -121,8 +136,9 @@ describe("Create class", () => {
       ]
     );
   });
+});
 
-  describe("Update class", () => {
+describe("Update class", () => {
   test("refuses to update another trainer's class", async () => {
     // Script: the UPDATE matched no row, because class 15 is not Coach's
     pool.query.mockResolvedValueOnce({ rows: [] });
@@ -180,5 +196,5 @@ describe("Delete class", () => {
     );
   });
 });
-});
+
 
