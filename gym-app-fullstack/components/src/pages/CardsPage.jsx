@@ -257,7 +257,6 @@ function MembersModal({ gymClass, onClose }) {
   const { token } = useAuth();
   const { toggleAttendance, removeMember } = useClasses();
   const [members, setMembers] = useState([]);
-  const [tab, setTab] = useState("members");
 
   useEffect(() => {
     fetch(`${API}/classes/${gymClass.id}/members`, {
@@ -294,50 +293,37 @@ function MembersModal({ gymClass, onClose }) {
   const enrolled  = members.filter(m => m.status === "enrolled");
   const waitlist  = members.filter(m => m.status === "waitlist");
 
-  return (
+ return (
     <div className="modal-overlay"><div className="create-class-modal members-modal-wide">
       <h2 className="dialog-title">👥 {gymClass.title}</h2>
-      <div className="auth-tabs" style={{marginBottom:"1rem"}}>
-        <button className={`auth-tab ${tab==="members"?"auth-tab--active":""}`} onClick={()=>setTab("members")}>Members</button>
-        <button className={`auth-tab ${tab==="log"?"auth-tab--active":""}`} onClick={()=>setTab("log")}>Promotion Log</button>
+      <div className="members-section">
+        <h4 className="members-heading">Enrolled <span className="members-count">{enrolled.length}/{gymClass.capacity}</span><span className="attendance-legend">☑ = Attended</span></h4>
+        {enrolled.length===0 ? <p className="members-empty">No enrolled members yet.</p> : (
+          <ul className="members-list">
+            {enrolled.map(m => (
+              <li key={m.id} className="members-row">
+                <label className="attendance-label">
+                  <input type="checkbox" checked={m.attended} onChange={()=>handleToggle(m.id)} />
+                  <span className={`member-id ${m.attended?"member-attended":""}`}>{m.username}</span>
+                  {m.attended && <span className="attended-tag">✓ Attended</span>}
+                </label>
+                <button className="remove-btn" onClick={()=>handleRemove(m.id)}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {enrolled.length>0 && <p className="attendance-summary">Attendance: {enrolled.filter(m=>m.attended).length} / {enrolled.length} marked present</p>}
       </div>
-
-      {tab==="members" && <>
-        <div className="members-section">
-          <h4 className="members-heading">Enrolled <span className="members-count">{enrolled.length}/{gymClass.capacity}</span><span className="attendance-legend">☑ = Attended</span></h4>
-          {enrolled.length===0 ? <p className="members-empty">No enrolled members yet.</p> : (
-            <ul className="members-list">
-              {enrolled.map(m => (
-                <li key={m.id} className="members-row">
-                  <label className="attendance-label">
-                    <input type="checkbox" checked={m.attended} onChange={()=>handleToggle(m.id)} />
-                    <span className={`member-id ${m.attended?"member-attended":""}`}>{m.username}</span>
-                    {m.attended && <span className="attended-tag">✓ Attended</span>}
-                  </label>
-                  <button className="remove-btn" onClick={()=>handleRemove(m.id)}>Remove</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {enrolled.length>0 && <p className="attendance-summary">Attendance: {enrolled.filter(m=>m.attended).length} / {enrolled.length} marked present</p>}
-        </div>
-        <div className="members-section">
-          <h4 className="members-heading">Waitlist <span className="members-count">{waitlist.length}</span></h4>
-          {waitlist.length===0 ? <p className="members-empty">No one on the waitlist.</p> : (
-            <ul className="members-list">
-              {waitlist.map((m,i) => (
-                <li key={m.id} className="members-row"><span className="member-id">#{i+1} — {m.username}</span></li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </>}
-
-      {tab==="log" && (
-        <div className="members-section">
-          <p className="members-empty">Promotion history is tracked in real-time by the server.</p>
-        </div>
-      )}
+      <div className="members-section">
+        <h4 className="members-heading">Waitlist <span className="members-count">{waitlist.length}</span></h4>
+        {waitlist.length===0 ? <p className="members-empty">No one on the waitlist.</p> : (
+          <ul className="members-list">
+            {waitlist.map((m,i) => (
+              <li key={m.id} className="members-row"><span className="member-id">#{i+1} — {m.username}</span></li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div className="dialog-actions" style={{marginTop:"1rem"}}>
         <Button type="button" visual="button" onClick={onClose}>Close</Button>

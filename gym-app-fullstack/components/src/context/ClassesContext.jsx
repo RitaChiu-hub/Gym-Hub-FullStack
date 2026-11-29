@@ -41,7 +41,6 @@ export function ClassesProvider({ children }) {
       enrolled: [],
       waitlist: [],
       attendance: [],
-      promotionLog: [],
       enrolledCount: Number(c.enrolled_count ?? 0),
       waitlistCount: Number(c.waitlist_count ?? 0),
       userStatus: c.user_status ?? null,
