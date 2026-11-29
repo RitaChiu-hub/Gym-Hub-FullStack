@@ -113,7 +113,13 @@ describe("Login", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.token).toBeDefined();
-    expect(res.body.user.email).toBe("Alex@demo.com");
+    expect(res.body.user).toEqual({
+      id: 1,
+      username: "Alex",
+      email: "Alex@demo.com",
+      role: "member",
+    });
+    // The password hash must never be sent to the browser
     expect(res.body.user.password_hash).toBeUndefined();
   });
 });
