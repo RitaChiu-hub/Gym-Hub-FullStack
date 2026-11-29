@@ -1,4 +1,5 @@
 import Nav from "./Nav";
+import NotificationBell from "./NotificationBell";
 import { useAuth } from "../context/AuthContext";
 
 function Header({ currentPage, setCurrentPage }) {
@@ -15,6 +16,8 @@ function Header({ currentPage, setCurrentPage }) {
 
       {user && (
         <div className="header-user">
+          {/* Only members can be promoted from a waitlist */}
+          {user.role === "member" && <NotificationBell />}
           <span className={`user-badge user-badge--${user.role}`}>
             {user.role === "trainer" ? "Trainer" : user.role === "admin" ? "Admin" : "Member"}
           </span>
