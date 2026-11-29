@@ -121,4 +121,64 @@ describe("Create class", () => {
       ]
     );
   });
+
+  describe("Update class", () => {
+  test("refuses to update another trainer's class", async () => {
+    // Script: the UPDATE matched no row, because class 15 is not Coach's
+    pool.query.mockResolvedValueOnce({ rows: [] });
+
+    const res = await request(app)
+      .put("/api/classes/15")
+      .set("Authorization", `Bearer ${coachToken}`)
+      .send({
+        title:  "Morning HIIT",
+        date: "2026-12-07",
+        start_time: "09:00",
+        end_time: "10:00",
+        capacity: 10,
+      });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Class not found or unauthorized");
+
+     // The UPDATE only matches classes owned by the logged-in trainer
+    expect(pool.query).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining("WHERE id=$8 AND trainer_id=$9"),
+      [
+        "Morning HIIT",   // title
+        undefined,        // description (not sent)
+        undefined,        // level (not sent)
+        "2026-12-07",     // date
+        "09:00",          // start_time
+        "10:00",          // end_time
+        10,               // capacity
+        "15",               // id (from the URL)
+        3,                // trainer id (from the token)
+      ]
+    );
+  });
 });
+
+describe("Delete class", () => {
+  test("refuses to delete another trainer's class", async () => {
+    // Script: the DELETE matched no row, because class 15 is not Coach's
+    pool.query.mockResolvedValueOnce({ rows: [] });
+
+    const res = await request(app)
+      .delete("/api/classes/15")
+      .set("Authorization", `Bearer ${coachToken}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Class not found or unauthorized");
+
+    // The DELETE only matches classes owned by the logged-in trainer
+    expect(pool.query).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining("WHERE id=$1 AND trainer_id=$2"),
+      ["15", 3]
+    );
+  });
+});
+});
+
