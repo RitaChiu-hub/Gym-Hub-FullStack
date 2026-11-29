@@ -1,5 +1,7 @@
 # 🏋️ IronPeak Gym Web App
 
+![CI](https://github.com/RitaChiu-hub/Gym-Hub-FullStack/actions/workflows/ci.yml/badge.svg)
+
 https://github.com/user-attachments/assets/686ef99b-f963-4e1c-82b1-21415ef391a3
 
 # Overview
@@ -9,12 +11,12 @@ This application provides a centralized platform for gym members and trainers to
 # 1. User Roles
 - Member role can browse, enroll in, and leave classes
 - Trainer role can create, edit, and delete their own classes; manages attendance and member lists for those classes
-- Admin role manages contact messages and assigns user roles
+- Admin role manages contact messages, assigns user roles, and sees a read-only overview of all classes
 
 # 2. Registration and Login
 - Browsing is available after logging in
 - New users register with a username, email, and password; every new account starts as a Member
-- Trainer and Admin roles are assigned by an Admin from the Manage Dashboard
+- Trainer roles are assigned by an Admin from Admin Dashboard → Manage User Roles
 - The login card shows the Sign In form by default; a "Don't have an account? Register" link at the bottom switches to the registration form
 - After registration, you are returned to the Sign In form to log in with your credentials
 - Once logged in, your profile can be accessed by clicking your username in the top-right header
@@ -24,6 +26,7 @@ This application provides a centralized platform for gym members and trainers to
 - Anyone with an account can browse all classes
 - Each card displays the class name, level, trainer, schedule, term, and current enrollment status
 - Members can switch My Classes to a Calendar view; trainers can switch to a Calendar view of the classes they teach
+- Admins see every class read-only (trainer, schedule, and enrollment) without enrollment or management controls
 
 # 4. Trainer Creating Classes
 - Trainers see a + Create Class button on the Classes page
@@ -35,7 +38,7 @@ This application provides a centralized platform for gym members and trainers to
 - Join Class if spots are available
 - Join Waitlist if the class is full
 - Leave Class or leave the waitlist at any time
-- When an enrolled member leaves, the first person on the waitlist is automatically promoted
+- When an enrolled member leaves, the first person on the waitlist is automatically promoted and receives a notification
 - Enrollment is concurrency-safe: when several members try to take the last spot at the same time, only one is enrolled and the rest join the waitlist
 
 # 6. Trainer Class Management
@@ -51,12 +54,19 @@ Management controls (edit, delete, View Members) appear only on classes the trai
 - Change password with current password verification
 - Members can view their Class History: Upcoming, Past, and Attended classes
 
-# 8. Contact & Admin Dashboard
+# 8. Notifications
+- Every user has a 🔔 bell next to their name in the header; the red badge shows the unread count
+- Members are notified when they are promoted from a waitlist; opening the bell marks them as read
+- Admins see a preview of unread contact messages, with a shortcut to the Admin Dashboard; messages stay unread until handled there
+- The bell checks for new notifications every 30 seconds
+
+# 9. Contact & Admin Dashboard
 - Any visitor can send a message to the gym via the Contact Us form
-- Messages are stored in the database and shown in the admin dashboard
-- Admins access the dashboard from their Profile Page → Manage Dashboard
-- Admin can filter messages by All / Unread / Read, mark messages as read/unread, and delete them
-- Admin can change a user's role between Member and Trainer
+- Admins open the Admin Dashboard from their Profile Page, with two panels: Contact Messages and Manage User Roles
+- Contact Messages can be filtered by All / Unread / Read
+- Reply opens the admin's email app with the recipient, subject, and original message filled in, and marks the message as read
+- Each message shows its status (Unread / Read), which can be switched with one click
+- Manage User Roles lets the admin change a user's role between Member and Trainer
 
 # Access Control
 All permission checks are enforced on the server, not only in the UI:
@@ -64,6 +74,8 @@ All permission checks are enforced on the server, not only in the UI:
 - Trainer-only endpoints check the trainer role **and** that the trainer owns the class (members list, attendance, remove member, edit, delete)
 - Attendance can only be marked for members with an enrolled spot
 - Admin-only endpoints (messages, user roles) check the admin role
+- Notifications are always looked up by the user id in the token, so users can only read their own
+- Only members can join classes
 
 # Installation & Setup
 
@@ -125,10 +137,13 @@ Run from `gym-app-fullstack/`:
 ```bash
 npm test
 ```
-27 backend API tests (Jest + Supertest) with a mocked database, covering:
-- **Auth**: registration, login, token checks; new accounts are always members, and the password hash is never returned
+31 backend API tests (Jest + Supertest) with a mocked database, covering:
+- **Auth**: registration, login, and token checks; new accounts are always members, and the password hash is never returned
 - **Classes**: only trainers can create classes, input validation, and trainers can only edit or delete their own classes
-- **Enrollment**: only members can join, duplicate and full-class handling, waitlist promotion, and every transaction releases its connection
+- **Enrollment**: only members can join, duplicate and full-class handling, waitlist promotion with a recorded notification, and every transaction releases its connection
+- **Notifications**: users only read and update their own notifications
+
+Tests run automatically on every push and pull request via GitHub Actions.
 
 # Tech Stack
 - Frontend : React (Vite)
@@ -136,6 +151,7 @@ npm test
 - Database : PostgreSQL
 - Auth : JWT (JSON Web Token), bcrypt password hashing
 - Testing : Jest, Supertest
+- CI : GitHub Actions
 
 # Project Structure
 
@@ -144,6 +160,7 @@ npm test
 
 ```
 .
+├── .github/workflows/ci.yml       # Runs the tests on every push (repo root)
 ├── components                     # Frontend (React + Vite)
 │   ├── images
 │   ├── public
@@ -155,6 +172,7 @@ npm test
 │   │   │   ├── Header.jsx
 │   │   │   ├── Modal.jsx
 │   │   │   ├── Nav.jsx
+│   │   │   ├── NotificationBell.jsx
 │   │   │   └── UserRoleManager.jsx
 │   │   ├── context
 │   │   │   ├── AuthContext.jsx
@@ -179,6 +197,7 @@ npm test
 │   │   ├── authController.js
 │   │   ├── classesController.js
 │   │   ├── messagesController.js
+│   │   ├── notificationsController.js
 │   │   └── usersController.js
 │   ├── db
 │   │   ├── index.js               # PostgreSQL connection pool
@@ -189,11 +208,13 @@ npm test
 │   │   ├── auth.js
 │   │   ├── classes.js
 │   │   ├── messages.js
+│   │   ├── notifications.js
 │   │   └── users.js
 │   ├── tests
 │   │   ├── auth.test.js
 │   │   ├── classes.test.js
-│   │   └── enrollment.test.js
+│   │   ├── enrollment.test.js
+│   │   └── notifications.test.js
 │   ├── utils
 │   │   └── enrollment.js
 │   ├── app.js                     # Express app setup (imported by tests)
