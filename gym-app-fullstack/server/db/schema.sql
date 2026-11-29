@@ -342,4 +342,16 @@ ALTER TABLE ONLY public.enrollments
 --
 
 
+--
+-- Waitlist promotion history (used for the trainer's Promotion Log
+-- and for notifying members who were promoted)
+--
+
+CREATE TABLE public.promotions (
+    id          SERIAL PRIMARY KEY,
+    class_id    integer NOT NULL REFERENCES public.classes(id) ON DELETE CASCADE,
+    user_id     integer NOT NULL REFERENCES public.users(id)   ON DELETE CASCADE,
+    promoted_at timestamp with time zone NOT NULL DEFAULT now(),
+    seen        boolean NOT NULL DEFAULT false
+);
 
