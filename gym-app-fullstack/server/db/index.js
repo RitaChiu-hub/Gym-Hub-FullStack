@@ -2,11 +2,14 @@ const { Pool } = require("pg");
 require("dotenv").config();
 
 const pool = new Pool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
+  host:     process.env.DB_HOST,
+  port:     process.env.DB_PORT,
   database: process.env.DB_NAME,
-  user: process.env.DB_USER,
+  user:     process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  // RDS requires encrypted connections: set DB_SSL=true in production.
+  // Leave it unset locally (Postgres.app does not use SSL).
+  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
 });
 
 // Startup check: pool.query() returns the connection automatically

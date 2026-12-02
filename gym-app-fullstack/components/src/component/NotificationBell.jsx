@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { fmtSchedule } from "../context/ClassesContext";
 
-const API     = "http://localhost:3000/api";
+import { API } from "../config";
 const POLL_MS = 30000; // Ask the server for new notifications every 30 seconds
 
 // "2026-11-29T19:20:25Z" → "5 min ago"

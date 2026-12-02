@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useClasses } from "../context/ClassesContext";
 import UserRoleManager from "../component/UserRoleManager";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 function Avatar({ name }) {
   return <div className="profile-avatar">{name ? name.slice(0,2).toUpperCase() : "?"}</div>;
