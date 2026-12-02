@@ -355,3 +355,16 @@ CREATE TABLE public.promotions (
     seen        boolean NOT NULL DEFAULT false
 );
 
+--
+-- Password reset requests: only a hash of the token is stored,
+-- each token expires after one hour and can be used once.
+--
+
+CREATE TABLE public.password_resets (
+    id          SERIAL PRIMARY KEY,
+    user_id     integer NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    token_hash  text NOT NULL UNIQUE,
+    expires_at  timestamp with time zone NOT NULL,
+    used_at     timestamp with time zone,
+    created_at  timestamp with time zone NOT NULL DEFAULT now()
+);

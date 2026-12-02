@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import ForgotPasswordPage from "./ForgotPasswordPage";
+import ResetPasswordPage from "./ResetPasswordPage";
+
+// A reset link looks like http://localhost:5173/?reset=<token>
+const resetToken = new URLSearchParams(window.location.search).get("reset");
 
 function LoginPage() {
   const { login, register, authError, clearError } = useAuth();
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(resetToken ? "reset" : "login");   // "login" | "register" | "forgot" | "reset"
   const [form, setForm] = useState({ username: "", email: "", password: "", confirmPassword: "", role: "member" });
   const [localError, setLocalError]   = useState("");
   const [successMsg, setSuccessMsg]   = useState("");
@@ -40,7 +45,24 @@ function LoginPage() {
     setMode(next);
   };
 
+  // Remove ?reset=... from the address bar so the used link is not kept around
+  const leaveResetPage = () => window.history.replaceState(null, "", window.location.pathname);
+
   const error = localError || authError;
+
+  if (mode === "forgot") {
+    return <ForgotPasswordPage onBack={() => switchMode("login")} />;
+  }
+
+  if (mode === "reset") {
+    return (
+      <ResetPasswordPage
+        token={resetToken}
+        onDone={(message) => { leaveResetPage(); switchMode("login"); setSuccessMsg(message); }}
+        onBack={() => { leaveResetPage(); switchMode("forgot"); }}
+      />
+    );
+  }
 
   return (
     <div className="login-page">
@@ -95,6 +117,14 @@ function LoginPage() {
             {mode === "login" ? "Register" : "Sign In"}
           </button>
         </p>
+        {mode === "login" && (
+          <p className="auth-switch">
+            Forgot your password?{" "}
+            <button type="button" className="auth-switch-link" onClick={() => switchMode("forgot")}>
+              Reset password
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );

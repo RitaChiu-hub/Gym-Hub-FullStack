@@ -5,9 +5,16 @@ jest.mock("../db", () => ({
   connect: jest.fn(),
 }));
 
+// Replace the mailer so tests never send real email or need the network
+jest.mock("../utils/mailer", () => ({
+  sendMail: jest.fn(),
+}));
+
 const request = require("supertest");
 const app     = require("../app");
 const pool = require("../db");
+const { sendMail } = require("../utils/mailer");
+const crypto  = require("crypto");
 const bcrypt = require("bcryptjs");
 // A real bcrypt hash of "password123", so bcrypt.compare works in login tests.
 // Cost 4 instead of 10 keeps the tests fast.
@@ -146,5 +153,140 @@ describe("Protected routes", () => {
 
     expect(res.status).toBe(403);
     expect(res.body.error).toBe("Invalid or expired token");
+  });
+});
+
+
+describe("Forgot password", () => {
+  test("requires an email", async () => {
+    const res = await request(app).post("/api/auth/forgot-password").send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Email is required");
+  });
+
+  test("gives the same answer for an unknown email and sends nothing", async () => {
+    // 1st query: no user with this email
+    pool.query.mockResolvedValueOnce({ rows: [] });
+
+    const res = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "nobody@demo.com" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("If that email is registered, a reset link has been sent.");
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(pool.query).toHaveBeenCalledTimes(1);
+  });
+
+  test("emails a reset link and stores only a hash of the token", async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: 1, username: "Alex" }] })  // 1. find the user
+      .mockResolvedValueOnce({ rowCount: 0 })                          // 2. cancel older links
+      .mockResolvedValueOnce({ rowCount: 1 });                         // 3. save the new token hash
+
+    const res = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "Alex@demo.com" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("If that email is registered, a reset link has been sent.");
+
+    // The email goes to the address that asked, with a link containing the token
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const mail = sendMail.mock.calls[0][0];
+    expect(mail.to).toBe("Alex@demo.com");
+    const token = mail.text.match(/reset=([a-f0-9]{64})/)[1];
+
+    // The database gets the SHA-256 hash, never the token itself
+    const expectedHash = crypto.createHash("sha256").update(token).digest("hex");
+    expect(pool.query).toHaveBeenNthCalledWith(
+      3,
+      expect.stringContaining("INSERT INTO password_resets"),
+      [1, expectedHash]
+    );
+    expect(pool.query.mock.calls[2][1]).not.toContain(token);
+  });
+});
+
+describe("Reset password", () => {
+  test("requires a token and a new password", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ password: "newpassword123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Token and new password are required");
+  });
+
+  test("rejects a password shorter than 8 characters", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: "abc", password: "short" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Password must be at least 8 characters");
+    expect(pool.connect).not.toHaveBeenCalled();
+  });
+
+  test("rejects an invalid, used or expired token", async () => {
+    const client = { query: jest.fn(), release: jest.fn() };
+    pool.connect.mockResolvedValueOnce(client);
+
+    client.query
+      .mockResolvedValueOnce({})            // 1. BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // 2. no matching unused, unexpired token
+      .mockResolvedValueOnce({});           // 3. ROLLBACK
+
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: "not-a-real-token", password: "newpassword123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("This reset link is invalid or has expired");
+    expect(client.query).toHaveBeenNthCalledWith(3, "ROLLBACK");
+    expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  test("updates the password and uses up the token", async () => {
+    const token = "a".repeat(64);
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+    const client = { query: jest.fn(), release: jest.fn() };
+    pool.connect.mockResolvedValueOnce(client);
+
+    client.query
+      .mockResolvedValueOnce({})                                 // 1. BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 9, user_id: 1 }] })  // 2. valid token for Alex
+      .mockResolvedValueOnce({})                                 // 3. UPDATE users
+      .mockResolvedValueOnce({})                                 // 4. mark the token as used
+      .mockResolvedValueOnce({});                                // 5. COMMIT
+
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token, password: "newpassword123" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("Your password has been reset. You can now sign in.");
+
+    // The lookup uses the hash of the token from the link
+    expect(client.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining("FROM password_resets"),
+      [tokenHash]
+    );
+    // The new password is stored as a bcrypt hash, not as plain text
+    const [savedHash, userId] = client.query.mock.calls[2][1];
+    expect(userId).toBe(1);
+    expect(savedHash).not.toBe("newpassword123");
+    expect(await bcrypt.compare("newpassword123", savedHash)).toBe(true);
+    // The token cannot be used again
+    expect(client.query).toHaveBeenNthCalledWith(
+      4,
+      expect.stringContaining("SET used_at = now()"),
+      [9]
+    );
+    expect(client.query).toHaveBeenNthCalledWith(5, "COMMIT");
+    expect(client.release).toHaveBeenCalledTimes(1);
   });
 });
