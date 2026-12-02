@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 /* ── Forgot password: ask for an email and send a reset link ── */
 function ForgotPasswordPage({ onBack }) {

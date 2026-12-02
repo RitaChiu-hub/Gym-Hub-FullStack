@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 /* ── Reset password: opened from the emailed link (?reset=token) ── */
 function ResetPasswordPage({ token, onDone, onBack }) {

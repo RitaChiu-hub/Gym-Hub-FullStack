@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Button from "./Button";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 function Modal() {
   const dialogRef  = useRef(null);

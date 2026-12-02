@@ -3,7 +3,7 @@ import Button from "../component/Button";
 import { useAuth } from "../context/AuthContext";
 import { useClasses, fmtSchedule } from "../context/ClassesContext";
 
-const API     = "http://localhost:3000/api";
+import { API } from "../config";
 const LEVELS  = ["beginner", "intermediate", "advanced"];
 const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
