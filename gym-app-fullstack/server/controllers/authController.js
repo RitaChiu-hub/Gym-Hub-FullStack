@@ -13,6 +13,14 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+const MIN_PASSWORD_LENGTH = 8;
+
+// Emails are stored and compared in lowercase,
+// so "Alex@Gmail.com" and "alex@gmail.com" are the same account
+function normalizeEmail(email) {
+  return String(email).trim().toLowerCase();
+}
+
 /* ── Register ── */
 async function register(req, res) {
   const { username, email, password } = req.body;
@@ -20,11 +28,15 @@ async function register(req, res) {
   if (!username || !email || !password ) {
     return res.status(400).json({ error: "All fields are required" });
   }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
+  const normalizedEmail = normalizeEmail(email);
 
   try {
     // Check if email already exists, if so return 409 Conflict
     const existing = await pool.query(
-      "SELECT id FROM users WHERE email = $1", [email]
+      "SELECT id FROM users WHERE email = $1", [normalizedEmail]
     );
     if (existing.rows.length > 0) {
       return res.status(409).json({ error: "This email is already registered" });
@@ -38,7 +50,7 @@ async function register(req, res) {
       `INSERT INTO users (username, email, password_hash, role)
        VALUES ($1, $2, $3, $4)
        RETURNING id, username, email, role`,
-      [username, email, hash, "member"]
+      [username, normalizedEmail, hash, "member"]
     );
 
     res.status(201).json({ message: "Account created successfully", user: result.rows[0] });
@@ -56,9 +68,11 @@ async function login(req, res) {
     return res.status(400).json({ error: "Email and password are required" });
   }
 
+   const normalizedEmail = normalizeEmail(email);
+
   try {
     const result = await pool.query(
-      "SELECT * FROM users WHERE email = $1", [email]
+      "SELECT * FROM users WHERE email = $1", [normalizedEmail]
     );
 
     if (result.rows.length === 0) {
@@ -99,15 +113,15 @@ async function login(req, res) {
 async function updateEmail(req, res) {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: "Email is required" });
-
+  const normalizedEmail = normalizeEmail(email);
   try {
     const existing = await pool.query(
-      "SELECT id FROM users WHERE email=$1 AND id!=$2", [email, req.user.id]
+      "SELECT id FROM users WHERE email=$1 AND id!=$2", [normalizedEmail, req.user.id]
     );
     if (existing.rows.length > 0) {
       return res.status(409).json({ error: "This email is already registered" });
     }
-    await pool.query("UPDATE users SET email=$1 WHERE id=$2", [email, req.user.id]);
+    await pool.query("UPDATE users SET email=$1 WHERE id=$2", [normalizedEmail, req.user.id]);
     res.json({ message: "Email updated" });
   } catch (err) {
     console.error("updateEmail error:", err.message);
@@ -118,7 +132,11 @@ async function updateEmail(req, res) {
 /* ── Update Password ── */
 async function updatePassword(req, res) {
   const { current, next } = req.body;
+
   if (!current || !next) return res.status(400).json({ error: "Both fields required" });
+  if (next.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
 
   try {
     const result = await pool.query("SELECT password_hash FROM users WHERE id=$1", [req.user.id]);
@@ -137,12 +155,13 @@ async function updatePassword(req, res) {
 /* ── Forgot password: email a one-time reset link ── */
 async function forgotPassword(req, res) {
   const { email } = req.body;
-  if (!email) {
+    if (!email) {
     return res.status(400).json({ error: "Email is required" });
   }
+  const normalizedEmail = normalizeEmail(email);
 
   try {
-    const result = await pool.query("SELECT id, username FROM users WHERE email = $1", [email]);
+    const result = await pool.query("SELECT id, username FROM users WHERE email = $1", [normalizedEmail]);
     if (result.rows.length === 0) {
       return res.json({ message: RESET_REQUESTED_MESSAGE });
     }
@@ -163,7 +182,7 @@ async function forgotPassword(req, res) {
 
     const link = `${process.env.FRONTEND_URL || "http://localhost:5173"}/?reset=${token}`;
     await sendMail({
-      to: email,
+      to: normalizedEmail,
       subject: "Reset your IronPeak Gym password",
       text: `Hi ${user.username},\n\nOpen this link to choose a new password:\n${link}\n\nThe link expires in 1 hour and can be used once. If you did not ask for this, you can ignore this email.`,
       html: `<p>Hi ${user.username},</p>
@@ -184,8 +203,9 @@ async function resetPassword(req, res) {
   if (!token || !password) {
     return res.status(400).json({ error: "Token and new password are required" });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ error: "Password must be at least 8 characters" });
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
   }
 
   const client = await pool.connect();

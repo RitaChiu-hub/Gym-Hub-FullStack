@@ -25,7 +25,7 @@ function LoginPage() {
       if (!/^[a-zA-Z]+$/.test(form.username)) { setLocalError("Username must contain letters only."); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setLocalError("Please enter a valid email address."); return; }
       if (form.password !== form.confirmPassword) { setLocalError("Passwords do not match."); return; }
-      if (form.password.length < 6) { setLocalError("Password must be at least 6 characters."); return; }
+      if (form.password.length < 8) { setLocalError("Password must be at least 8 characters."); return; }
         const ok = await register({ username: form.username, email: form.email, password: form.password });
     if (ok) {
       setSuccessMsg("Account created! Please sign in with your email.");

@@ -306,7 +306,7 @@ function ProfilePage() {
 
   const handleSavePassword = async e => {
     e.preventDefault();
-    if (pwForm.next.length < 6)        { setPwError("New password must be at least 6 characters."); return; }
+    if (pwForm.next.length < 8)        { setPwError("New password must be at least 8 characters."); return; }
     if (pwForm.next !== pwForm.confirm) { setPwError("Passwords do not match."); return; }
     const ok = await updatePassword(pwForm.current, pwForm.next);
     if (ok) { setPwSuccess(true); setShowPwForm(false); setPwForm({current:"",next:"",confirm:""}); }

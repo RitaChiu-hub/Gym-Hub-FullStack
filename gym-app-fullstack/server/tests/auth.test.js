@@ -12,7 +12,7 @@ jest.mock("../utils/mailer", () => ({
 
 const request = require("supertest");
 const app     = require("../app");
-const pool = require("../db");
+const pool    = require("../db");
 const { sendMail } = require("../utils/mailer");
 const crypto  = require("crypto");
 const bcrypt = require("bcryptjs");
@@ -47,26 +47,37 @@ describe("Register", () => {
     expect(res.body.error).toBe("This email is already registered");
   });
 
-  test("creates a new account", async () => {         
+  test("creates a new account with a lowercase email", async () => {
     // 1st query: no one has this email yet
     pool.query.mockResolvedValueOnce({ rows: [] });
     // 2nd query: the INSERT returns the new user
-    pool.query.mockResolvedValueOnce({ rows: [{ id: 1, username: "Alex", email: "Alex@demo.com", role: "member" }] });
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 1, username: "Alex", email: "alex@demo.com", role: "member" }] });
 
     const res = await request(app)
       .post("/api/auth/register")
-      .send({ username: "Alex", email: "Alex@demo.com", password: "password123" });
+      .send({ username: "Alex", email: "  Alex@Demo.com ", password: "password123" });
 
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Account created successfully");
 
-    // Check what the controller sent to the database, not what the fake returned
+    // Check what the controller sent to the database, not what the fake returned:
+    // the email is trimmed and lowercased
     expect(pool.query).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining("INSERT INTO users"),
-      ["Alex", "Alex@demo.com", expect.any(String), "member"]
+      ["Alex", "alex@demo.com", expect.any(String), "member"]
     );
-    
+  });
+
+  test("rejects a password shorter than 8 characters", async () => {
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ username: "Alex", email: "alex@demo.com", password: "short" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Password must be at least 8 characters");
+    // Rejected before touching the database
+    expect(pool.query).not.toHaveBeenCalled();
   });
 });
 
@@ -95,7 +106,7 @@ describe("Login", () => {
     expect(pool.query).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining("SELECT * FROM users WHERE email = $1"),
-      ["Alex@demo.com"]
+      ["alex@demo.com"]
     );
   });
 
@@ -156,7 +167,6 @@ describe("Protected routes", () => {
   });
 });
 
-
 describe("Forgot password", () => {
   test("requires an email", async () => {
     const res = await request(app).post("/api/auth/forgot-password").send({});
@@ -195,7 +205,7 @@ describe("Forgot password", () => {
     // The email goes to the address that asked, with a link containing the token
     expect(sendMail).toHaveBeenCalledTimes(1);
     const mail = sendMail.mock.calls[0][0];
-    expect(mail.to).toBe("Alex@demo.com");
+    expect(mail.to).toBe("alex@demo.com");
     const token = mail.text.match(/reset=([a-f0-9]{64})/)[1];
 
     // The database gets the SHA-256 hash, never the token itself
