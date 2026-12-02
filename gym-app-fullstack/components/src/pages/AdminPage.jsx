@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 function AdminPage() {
   const { token } = useAuth();

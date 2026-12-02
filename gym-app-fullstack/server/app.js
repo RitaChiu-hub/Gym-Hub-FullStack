@@ -13,8 +13,19 @@ const notificationRoutes = require("./routes/notifications");
 const app = express();
 
 // Middleware
-app.use(cors({ origin: "http://localhost:5173" }));
+// Which websites may call this API. In production, set CORS_ORIGIN to the
+// frontend address; several addresses can be separated with commas.
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
+
+// Health check: lets Docker, AWS and monitoring tools see that the server is up
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
 
 // Routes
 app.use("/api/auth", authRoutes);

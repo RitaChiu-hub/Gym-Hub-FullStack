@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 
 const ClassesContext = createContext(null);
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 // Format "19:00" as "7:00 PM"
 function fmtClock(t) {
