@@ -6,60 +6,54 @@ https://github.com/user-attachments/assets/686ef99b-f963-4e1c-82b1-21415ef391a3
 
 # Overview
 This application provides a centralized platform for gym members and trainers to connect and manage fitness classes more efficiently. Traditional gym scheduling is often handled through paper sign-up sheets or manual messaging, making it hard to track availability or manage waitlists. This project aims to solve that problem by providing a dedicated website where anyone can browse upcoming classes, enroll, and manage their participation — while giving trainers full control over class creation and attendance.
-
+ 
 # Features
 # 1. User Roles
 - Member role can browse, enroll in, and leave classes
 - Trainer role can create, edit, and delete their own classes; manages attendance and member lists for those classes
 - Admin role manages contact messages, assigns user roles, and sees a read-only overview of all classes
-
 # 2. Registration and Login
 - Browsing is available after logging in
-- New users register with a username, email, and password; every new account starts as a Member
+- New users register with a username, email, and password (at least 8 characters); every new account starts as a Member
+- Emails are not case-sensitive: `Alex@gmail.com` and `alex@gmail.com` are the same account
 - Trainer roles are assigned by an Admin from Admin Dashboard → Manage User Roles
 - The login card shows the Sign In form by default; a "Don't have an account? Register" link at the bottom switches to the registration form
 - After registration, you are returned to the Sign In form to log in with your credentials
 - Once logged in, your profile can be accessed by clicking your username in the top-right header
-
+- **Forgot password:** "Forgot your password? Reset password" on the login card sends a reset link by email; the link opens a page to choose a new password, expires after 1 hour, and works only once
 # 3. Browsing Classes
 - The Classes page lists all available classes for the current week
 - Anyone with an account can browse all classes
 - Each card displays the class name, level, trainer, schedule, term, and current enrollment status
 - Members can switch My Classes to a Calendar view; trainers can switch to a Calendar view of the classes they teach
 - Admins see every class read-only (trainer, schedule, and enrollment) without enrollment or management controls
-
 # 4. Trainer Creating Classes
 - Trainers see a + Create Class button on the Classes page
 - When creating a class, trainers can set the name, date, time, level, capacity, and description
 - Classes can be set to repeat on selected weekdays for up to 12 weeks automatically
 - After creation, the new class appears immediately in the class list
-
 # 5. Members Joining Classes
 - Join Class if spots are available
 - Join Waitlist if the class is full
 - Leave Class or leave the waitlist at any time
 - When an enrolled member leaves, the first person on the waitlist is automatically promoted and receives a notification
 - Enrollment is concurrency-safe: when several members try to take the last spot at the same time, only one is enrolled and the rest join the waitlist
-
 # 6. Trainer Class Management
 Management controls (edit, delete, View Members) appear only on classes the trainer created. Classes taught by other trainers are shown read-only with the trainer's name.
 - Edit class details at any time
 - Delete a class with a confirmation prompt
 - View Members — see enrolled members and the waitlist, and mark attendance
 - Remove a member from the class; if they held an enrolled spot, the first person on the waitlist is promoted
-
 # 7. Profile Page
 - View account info: username, email, role, and membership
 - Edit email inline without leaving the page
 - Change password with current password verification
 - Members can view their Class History: Upcoming, Past, and Attended classes
-
 # 8. Notifications
 - Every user has a 🔔 bell next to their name in the header; the red badge shows the unread count
 - Members are notified when they are promoted from a waitlist; opening the bell marks them as read
 - Admins see a preview of unread contact messages, with a shortcut to the Admin Dashboard; messages stay unread until handled there
 - The bell checks for new notifications every 30 seconds
-
 # 9. Contact & Admin Dashboard
 - Any visitor can send a message to the gym via the Contact Us form
 - Admins open the Admin Dashboard from their Profile Page, with two panels: Contact Messages and Manage User Roles
@@ -67,7 +61,6 @@ Management controls (edit, delete, View Members) appear only on classes the trai
 - Reply opens the admin's email app with the recipient, subject, and original message filled in, and marks the message as read
 - Each message shows its status (Unread / Read), which can be switched with one click
 - Manage User Roles lets the admin change a user's role between Member and Trainer
-
 # Access Control
 All permission checks are enforced on the server, not only in the UI:
 - Every class and profile endpoint requires a valid JWT
@@ -76,33 +69,33 @@ All permission checks are enforced on the server, not only in the UI:
 - Admin-only endpoints (messages, user roles) check the admin role
 - Notifications are always looked up by the user id in the token, so users can only read their own
 - Only members can join classes
-
+- Password reset links use random one-time tokens; only a SHA-256 hash of each token is stored, and each link expires after 1 hour
+- Login and password reset give the same reply for registered and unknown emails, so they cannot be used to discover accounts
 # Installation & Setup
-
+ 
 ### Prerequisites
 - Node.js
 - PostgreSQL (e.g. [Postgres.app](https://postgresapp.com/) on macOS)
-
 ### 1. Install dependencies
 ```bash
 # Backend (project root: gym-app-fullstack)
 npm install
-
+ 
 # Frontend
 cd components
 npm install
 cd ..
 ```
-
+ 
 ### 2. Create the database
 ```bash
 createdb gym_app
 psql -d gym_app -f server/db/schema.sql
 ```
-
+ 
 ### 3. Create a `.env` file
 Create `.env` in the project root (`gym-app-fullstack/`). It is listed in `.gitignore` and must never be committed.
-
+ 
 ```
 PORT=3000
 JWT_SECRET=<a long random string>
@@ -111,53 +104,62 @@ DB_PORT=5432
 DB_NAME=gym_app
 DB_USER=<your PostgreSQL user>
 DB_PASSWORD=<your PostgreSQL password, empty for Postgres.app>
+ 
+# Optional: where reset links point (defaults to http://localhost:5173)
+FRONTEND_URL=http://localhost:5173
+ 
+# Optional: real email delivery. Without these, emails go to a free
+# Ethereal test inbox and a preview link is printed in the backend terminal.
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
+MAIL_FROM="IronPeak Gym" <no-reply@your-domain.com>
 ```
-
+ 
 Generate a `JWT_SECRET` with:
 ```bash
 openssl rand -hex 32
 ```
-
+ 
 ### 4. Start the app
 ```bash
 # Backend (from gym-app-fullstack/)
 npm run dev
-
+ 
 # Frontend (in a new terminal)
 cd components
 npm run dev
 ```
 - Backend runs on: http://localhost:3000
 - Frontend runs on: http://localhost:5173
-
 On startup the backend prints ` Connected to PostgreSQL` if the database settings are correct.
-
+ 
 # Testing
 Run from `gym-app-fullstack/`:
 ```bash
 npm test
 ```
-31 backend API tests (Jest + Supertest) with a mocked database, covering:
-- **Auth**: registration, login, and token checks; new accounts are always members, and the password hash is never returned
+39 backend API tests (Jest + Supertest) with a mocked database and mailer, covering:
+- **Auth**: registration, login, and token checks; new accounts are always members, emails are stored in lowercase, and the password hash is never returned
+- **Password reset**: unknown emails get the same reply and no email, only token hashes are stored, and expired or used links are rejected
 - **Classes**: only trainers can create classes, input validation, and trainers can only edit or delete their own classes
 - **Enrollment**: only members can join, duplicate and full-class handling, waitlist promotion with a recorded notification, and every transaction releases its connection
 - **Notifications**: users only read and update their own notifications
-
 Tests run automatically on every push and pull request via GitHub Actions.
-
+ 
 # Tech Stack
 - Frontend : React (Vite)
 - Backend : Node.js, Express
 - Database : PostgreSQL
 - Auth : JWT (JSON Web Token), bcrypt password hashing
+- Email : Nodemailer (Ethereal test inbox in development)
 - Testing : Jest, Supertest
 - CI : GitHub Actions
-
 # Project Structure
-
+ 
 <details>
 <summary>Click to expand</summary>
-
 ```
 .
 ├── .github/workflows/ci.yml       # Runs the tests on every push (repo root)
@@ -180,9 +182,11 @@ Tests run automatically on every push and pull request via GitHub Actions.
 │   │   ├── pages
 │   │   │   ├── AdminPage.jsx
 │   │   │   ├── CardsPage.jsx
+│   │   │   ├── ForgotPasswordPage.jsx
 │   │   │   ├── LoginPage.jsx
 │   │   │   ├── PanelsPage.jsx
 │   │   │   ├── ProfilePage.jsx
+│   │   │   ├── ResetPasswordPage.jsx
 │   │   │   └── TextPage.jsx
 │   │   ├── App.css
 │   │   ├── App.jsx
@@ -216,7 +220,8 @@ Tests run automatically on every push and pull request via GitHub Actions.
 │   │   ├── enrollment.test.js
 │   │   └── notifications.test.js
 │   ├── utils
-│   │   └── enrollment.js
+│   │   ├── enrollment.js
+│   │   └── mailer.js              # Sends email (SMTP or Ethereal test inbox)
 │   ├── app.js                     # Express app setup (imported by tests)
 │   └── server.js                  # Starts the server
 ├── .env                           # Local settings (not committed)
