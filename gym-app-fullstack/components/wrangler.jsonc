@@ -1,0 +1,10 @@
+{
+  // Serves the built React app as static files on Cloudflare
+  "name": "ironpeak",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths fall back to index.html, so the React app handles them
+    "not_found_handling": "single-page-application"
+  }
+}
