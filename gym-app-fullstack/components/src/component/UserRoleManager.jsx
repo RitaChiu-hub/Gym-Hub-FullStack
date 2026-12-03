@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const API = "http://localhost:3000/api";
+import { API } from "../config";
 
 function UserRoleManager({ token, currentUserId }) {
   const [users,   setUsers]   = useState([]);
