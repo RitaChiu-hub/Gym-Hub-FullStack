@@ -4,7 +4,13 @@
 
 **Live demo: [ironpeak.wanyuchiu.dev](https://ironpeak.wanyuchiu.dev)** — register an account to try it as a member.
 
-https://github.com/user-attachments/assets/686ef99b-f963-4e1c-82b1-21415ef391a3
+
+
+
+https://github.com/user-attachments/assets/59e2a0ac-56b4-426f-b479-a45fe7e4e5bc
+
+
+
 
 # Overview
 This application provides a centralized platform for gym members and trainers to connect and manage fitness classes more efficiently. Traditional gym scheduling is often handled through paper sign-up sheets or manual messaging, making it hard to track availability or manage waitlists. This project aims to solve that problem by providing a dedicated website where anyone can browse upcoming classes, enroll, and manage their participation — while giving trainers full control over class creation and attendance.
