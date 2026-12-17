@@ -14,6 +14,7 @@ This application provides a centralized platform for gym members and trainers to
 - Member role can browse, enroll in, and leave classes
 - Trainer role can create, edit, and delete their own classes; manages attendance and member lists for those classes
 - Admin role manages contact messages, assigns user roles, and sees a read-only overview of all classes
+  - **Demo admin account: `ironpeak@gmail.com` / `admin123`**
  
 # 2. Registration and Login
 - Browsing is available after logging in
