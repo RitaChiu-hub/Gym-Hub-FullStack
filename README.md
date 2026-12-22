@@ -168,11 +168,13 @@ Run from `gym-app-fullstack/`:
 ```bash
 npm test
 ```
-39 backend API tests (Jest + Supertest) with a mocked database and mailer, covering:
+79 backend API tests (Jest + Supertest) with a mocked database and mailer, covering 82% of backend lines (`npm run test:coverage`):
 - **Auth**: registration, login, and token checks; new accounts are always members, emails are stored in lowercase, and the password hash is never returned
 - **Password reset**: unknown emails get the same reply and no email, only token hashes are stored, and expired or used links are rejected
 - **Classes**: only trainers can create classes, input validation, and trainers can only edit or delete their own classes
 - **Enrollment**: only members can join, duplicate and full-class handling, waitlist promotion with a recorded notification, and every transaction releases its connection
+- **Trainer tools**: trainers can only view members, mark attendance, and remove members in their own classes; waitlisted members cannot be marked as attended; removing an enrolled member promotes the waitlist inside one transaction
+- **Admin**: only admins can read, mark, and delete contact messages and change roles; the admin role cannot be granted and admins cannot change their own role or another admin's
 - **Notifications**: users only read and update their own notifications
  
 Tests run automatically on every push and pull request via GitHub Actions, and the backend is deployed only after they pass (see [Deployment](#deployment)).
